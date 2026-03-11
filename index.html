@@ -1,0 +1,632 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🏓 Pickleball Scorer</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --court: #1a472a;
+    --court-light: #2d6a4f;
+    --lime: #b5e550;
+    --lime-dark: #8ab83a;
+    --white: #f5f5f0;
+    --card: #ffffff;
+    --red: #e63946;
+    --blue: #457b9d;
+    --gold: #f4a261;
+    --text: #1d1d1d;
+    --muted: #6b7280;
+    --border: #e5e7eb;
+    --shadow: 0 4px 24px rgba(0,0,0,0.10);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Nunito', sans-serif;
+    background: var(--court);
+    min-height: 100vh;
+    color: var(--text);
+  }
+
+  /* ——— HEADER ——— */
+  header {
+    background: var(--court);
+    padding: 18px 20px 14px;
+    text-align: center;
+    border-bottom: 3px solid var(--lime);
+    position: sticky; top: 0; z-index: 100;
+  }
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2rem; letter-spacing: 3px;
+    color: var(--lime); line-height: 1;
+  }
+  header p { color: rgba(255,255,255,0.6); font-size: 0.78rem; margin-top: 2px; }
+
+  /* ——— TABS ——— */
+  .tabs {
+    display: flex; background: rgba(0,0,0,0.25);
+    border-bottom: 2px solid var(--lime);
+  }
+  .tab {
+    flex: 1; padding: 11px 6px; text-align: center;
+    font-weight: 800; font-size: 0.82rem; letter-spacing: 0.5px;
+    color: rgba(255,255,255,0.5); cursor: pointer;
+    transition: all .2s; text-transform: uppercase;
+    border: none; background: transparent;
+  }
+  .tab.active { color: var(--lime); border-bottom: 3px solid var(--lime); margin-bottom: -2px; }
+  .tab:hover:not(.active) { color: rgba(255,255,255,0.8); }
+
+  /* ——— PANELS ——— */
+  .panel { display: none; padding: 16px; max-width: 540px; margin: 0 auto; }
+  .panel.active { display: block; }
+
+  /* ——— CARDS ——— */
+  .card {
+    background: var(--card); border-radius: 16px;
+    padding: 18px; margin-bottom: 14px;
+    box-shadow: var(--shadow);
+  }
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.1rem; letter-spacing: 2px;
+    color: var(--court); margin-bottom: 14px;
+    display: flex; align-items: center; gap: 8px;
+  }
+
+  /* ——— MEMBER LIST ——— */
+  .member-list { display: flex; flex-direction: column; gap: 8px; }
+  .member-item {
+    display: flex; align-items: center; gap: 10px;
+    background: #f8faf8; border-radius: 10px;
+    padding: 8px 12px; border: 1.5px solid var(--border);
+  }
+  .member-avatar {
+    width: 34px; height: 34px; border-radius: 50%;
+    background: var(--lime); color: var(--court);
+    font-weight: 900; font-size: 0.85rem;
+    display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .member-name { flex: 1; font-weight: 700; font-size: 0.92rem; }
+  .member-remove {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1.1rem; padding: 2px 6px;
+    border-radius: 6px; transition: all .2s;
+  }
+  .member-remove:hover { background: #fee2e2; color: var(--red); }
+
+  /* ——— ADD MEMBER ——— */
+  .add-member-row {
+    display: flex; gap: 8px; margin-top: 12px;
+  }
+  .input-field {
+    flex: 1; padding: 10px 14px;
+    border: 2px solid var(--border); border-radius: 10px;
+    font-family: 'Nunito', sans-serif; font-size: 0.92rem; font-weight: 700;
+    outline: none; transition: border .2s;
+  }
+  .input-field:focus { border-color: var(--court-light); }
+
+  /* ——— BUTTONS ——— */
+  .btn {
+    padding: 10px 18px; border-radius: 10px; border: none;
+    font-family: 'Nunito', sans-serif; font-weight: 800; font-size: 0.88rem;
+    cursor: pointer; transition: all .18s; letter-spacing: 0.3px;
+  }
+  .btn-primary { background: var(--court); color: var(--lime); }
+  .btn-primary:hover { background: var(--court-light); transform: translateY(-1px); }
+  .btn-lime { background: var(--lime); color: var(--court); }
+  .btn-lime:hover { background: var(--lime-dark); transform: translateY(-1px); }
+  .btn-red { background: var(--red); color: white; }
+  .btn-red:hover { opacity: .85; }
+  .btn-full { width: 100%; padding: 13px; font-size: 1rem; letter-spacing: 1px; }
+
+  /* ——— MATCH FORM ——— */
+  .team-block {
+    border-radius: 12px; padding: 14px;
+    margin-bottom: 12px;
+  }
+  .team-a { background: #e8f4fd; border: 2px solid var(--blue); }
+  .team-b { background: #fff4e6; border: 2px solid var(--gold); }
+  .team-label {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1rem; letter-spacing: 2px; margin-bottom: 10px;
+  }
+  .team-a .team-label { color: var(--blue); }
+  .team-b .team-label { color: #c47a27; }
+
+  .player-select {
+    display: flex; gap: 8px; margin-bottom: 8px;
+  }
+  .player-select:last-child { margin-bottom: 0; }
+
+  select.input-field {
+    flex: 1; appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8'%3E%3Cpath d='M1 1l5 5 5-5' stroke='%236b7280' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat; background-position: right 12px center;
+    padding-right: 34px; cursor: pointer;
+  }
+
+  .score-row {
+    display: flex; align-items: center; gap: 10px;
+    background: #f3f4f6; border-radius: 12px;
+    padding: 12px 16px; margin: 14px 0;
+  }
+  .score-label { font-weight: 800; font-size: 0.82rem; color: var(--muted); flex: 1; text-transform: uppercase; letter-spacing: 0.5px; }
+  .score-inputs { display: flex; align-items: center; gap: 8px; }
+  .score-input {
+    width: 52px; text-align: center;
+    padding: 8px 6px; border: 2px solid var(--border);
+    border-radius: 8px; font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem; color: var(--text); outline: none;
+    transition: border .2s;
+  }
+  .score-input:focus { border-color: var(--court-light); }
+  .score-divider { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; color: var(--muted); }
+
+  /* ——— MATCH HISTORY ——— */
+  .match-item {
+    background: #f8faf8; border-radius: 12px;
+    padding: 12px 14px; margin-bottom: 10px;
+    border-left: 4px solid var(--lime);
+    position: relative;
+  }
+  .match-header {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .match-num {
+    font-family: 'Bebas Neue', sans-serif; font-size: 0.9rem;
+    letter-spacing: 2px; color: var(--muted);
+  }
+  .match-delete {
+    background: none; border: none; color: var(--muted);
+    cursor: pointer; font-size: 1rem; padding: 2px 6px;
+    border-radius: 6px; transition: all .2s;
+  }
+  .match-delete:hover { background: #fee2e2; color: var(--red); }
+  .match-teams {
+    display: flex; align-items: center; gap: 8px;
+  }
+  .match-team { flex: 1; }
+  .match-team-label {
+    font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+    letter-spacing: 0.5px; color: var(--muted); margin-bottom: 3px;
+  }
+  .match-players { font-weight: 700; font-size: 0.88rem; line-height: 1.4; }
+  .match-score-display {
+    display: flex; align-items: center; gap: 6px;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.6rem;
+    letter-spacing: 2px;
+  }
+  .score-win { color: var(--court); }
+  .score-lose { color: var(--muted); }
+  .badge-win {
+    display: inline-block; background: var(--lime); color: var(--court);
+    font-size: 0.65rem; font-weight: 900; padding: 2px 7px;
+    border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .badge-lose {
+    display: inline-block; background: #fee2e2; color: var(--red);
+    font-size: 0.65rem; font-weight: 900; padding: 2px 7px;
+    border-radius: 20px; letter-spacing: 0.5px; text-transform: uppercase;
+    margin-left: 4px; vertical-align: middle;
+  }
+  .no-matches {
+    text-align: center; padding: 32px 16px;
+    color: rgba(255,255,255,0.5);
+  }
+  .no-matches .icon { font-size: 3rem; margin-bottom: 10px; }
+  .no-matches p { font-size: 0.9rem; }
+
+  /* ——— LEADERBOARD ——— */
+  .lb-item {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--card); border-radius: 14px;
+    padding: 13px 16px; margin-bottom: 10px;
+    box-shadow: var(--shadow);
+    transition: transform .15s;
+  }
+  .lb-item:hover { transform: translateX(3px); }
+  .lb-rank {
+    width: 30px; height: 30px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif; font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .rank-1 { background: #ffd700; color: #7a5800; }
+  .rank-2 { background: #c0c0c0; color: #4a4a4a; }
+  .rank-3 { background: #cd7f32; color: white; }
+  .rank-other { background: #e5e7eb; color: var(--muted); }
+  .lb-info { flex: 1; }
+  .lb-name { font-weight: 800; font-size: 0.95rem; }
+  .lb-stats { font-size: 0.78rem; color: var(--muted); margin-top: 2px; font-weight: 600; }
+  .lb-money {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.2rem;
+    letter-spacing: 1px; text-align: right;
+  }
+  .money-plus { color: #16a34a; }
+  .money-zero { color: var(--muted); }
+  .money-minus { color: var(--red); }
+
+  .summary-bar {
+    background: rgba(0,0,0,0.25); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 14px;
+    display: flex; justify-content: space-around;
+  }
+  .summary-item { text-align: center; }
+  .summary-value {
+    font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem;
+    letter-spacing: 1px; color: var(--lime);
+  }
+  .summary-label { font-size: 0.72rem; color: rgba(255,255,255,0.55); font-weight: 700; text-transform: uppercase; }
+
+  .empty-state {
+    text-align: center; padding: 36px 16px;
+    color: rgba(255,255,255,0.45);
+  }
+  .empty-state .icon { font-size: 3.5rem; }
+  .empty-state p { margin-top: 10px; font-size: 0.88rem; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+    background: var(--court); color: var(--lime); border: 2px solid var(--lime);
+    padding: 10px 22px; border-radius: 30px;
+    font-weight: 800; font-size: 0.88rem; letter-spacing: 0.5px;
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    opacity: 0; pointer-events: none; transition: opacity .3s;
+    z-index: 999; white-space: nowrap;
+  }
+  .toast.show { opacity: 1; }
+
+  .divider {
+    height: 1px; background: var(--border); margin: 14px 0;
+  }
+
+  @media (max-width: 360px) {
+    .tabs .tab { font-size: 0.72rem; padding: 10px 4px; }
+    header h1 { font-size: 1.6rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏓 Pickleball Scorer</h1>
+  <p>Tính điểm · Thắng thua · Tiền cược</p>
+</header>
+
+<div class="tabs">
+  <button class="tab active" onclick="switchTab('members')">👥 Thành viên</button>
+  <button class="tab" onclick="switchTab('match')">🏓 Nhập trận</button>
+  <button class="tab" onclick="switchTab('history')">📋 Lịch sử</button>
+  <button class="tab" onclick="switchTab('leaderboard')">🏆 Bảng điểm</button>
+</div>
+
+<!-- MEMBERS -->
+<div class="panel active" id="panel-members">
+  <div class="card">
+    <div class="card-title">👥 Danh sách thành viên</div>
+    <div class="member-list" id="memberList"></div>
+    <div class="add-member-row">
+      <input class="input-field" id="newMemberInput" placeholder="Tên thành viên mới..." maxlength="30"
+        onkeydown="if(event.key==='Enter') addMember()">
+      <button class="btn btn-primary" onclick="addMember()">+ Thêm</button>
+    </div>
+  </div>
+  <div class="card" style="background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7);">
+    <div style="font-size: 0.82rem; line-height: 1.7; font-weight: 600;">
+      💡 <strong style="color: var(--lime);">Mẹo:</strong> Thêm đủ thành viên trước khi nhập trận.<br>
+      Khi chọn từ danh sách sẽ không bị sai tên, tránh nhầm lẫn khi tính tiền.
+    </div>
+  </div>
+</div>
+
+<!-- MATCH INPUT -->
+<div class="panel" id="panel-match">
+  <div class="card">
+    <div class="card-title">🏓 Nhập kết quả trận</div>
+
+    <div class="team-block team-a">
+      <div class="team-label">🔵 Đội A</div>
+      <div class="player-select">
+        <select class="input-field" id="a1"><option value="">-- Người chơi 1 --</option></select>
+      </div>
+      <div class="player-select">
+        <select class="input-field" id="a2"><option value="">-- Người chơi 2 --</option></select>
+      </div>
+    </div>
+
+    <div class="team-block team-b">
+      <div class="team-label">🟠 Đội B</div>
+      <div class="player-select">
+        <select class="input-field" id="b1"><option value="">-- Người chơi 1 --</option></select>
+      </div>
+      <div class="player-select">
+        <select class="input-field" id="b2"><option value="">-- Người chơi 2 --</option></select>
+      </div>
+    </div>
+
+    <div class="score-row">
+      <div class="score-label">Tỉ số</div>
+      <div class="score-inputs">
+        <input class="score-input" id="scoreA" type="number" min="0" max="99" placeholder="A" value="">
+        <span class="score-divider">—</span>
+        <input class="score-input" id="scoreB" type="number" min="0" max="99" placeholder="B" value="">
+      </div>
+    </div>
+
+    <button class="btn btn-lime btn-full" onclick="addMatch()">✅ Lưu kết quả trận này</button>
+  </div>
+
+  <div class="card" style="background: rgba(255,255,255,0.08); color: rgba(255,255,255,0.7);">
+    <div style="font-size: 0.82rem; line-height: 1.7; font-weight: 600;">
+      💰 Mỗi người thua nợ <strong style="color: var(--lime);">50.000đ/trận</strong> cho mỗi người thắng.<br>
+      Tiền được tổng hợp tự động ở tab Bảng điểm.
+    </div>
+  </div>
+</div>
+
+<!-- HISTORY -->
+<div class="panel" id="panel-history">
+  <div id="historyList"></div>
+</div>
+
+<!-- LEADERBOARD -->
+<div class="panel" id="panel-leaderboard">
+  <div class="summary-bar" id="summaryBar" style="display:none">
+    <div class="summary-item">
+      <div class="summary-value" id="sumMatches">0</div>
+      <div class="summary-label">Trận đã đánh</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-value" id="sumPlayers">0</div>
+      <div class="summary-label">Thành viên</div>
+    </div>
+    <div class="summary-item">
+      <div class="summary-value" id="sumTotal">0đ</div>
+      <div class="summary-label">Tổng tiền đổi tay</div>
+    </div>
+  </div>
+  <div id="leaderboardList"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+let members = [];
+let matches = [];
+const FEE = 50000;
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const names = ['members','match','history','leaderboard'];
+    t.classList.toggle('active', names[i] === name);
+  });
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('panel-' + name).classList.add('active');
+  if (name === 'match') populateSelects();
+  if (name === 'history') renderHistory();
+  if (name === 'leaderboard') renderLeaderboard();
+}
+
+/* ——— MEMBERS ——— */
+function renderMembers() {
+  const list = document.getElementById('memberList');
+  if (members.length === 0) {
+    list.innerHTML = '<div style="text-align:center;padding:14px;color:#9ca3af;font-size:0.85rem;font-weight:600;">Chưa có thành viên nào</div>';
+    return;
+  }
+  list.innerHTML = members.map((m, i) => `
+    <div class="member-item">
+      <div class="member-avatar">${getInitials(m)}</div>
+      <div class="member-name">${m}</div>
+      <button class="member-remove" onclick="removeMember(${i})" title="Xóa">✕</button>
+    </div>
+  `).join('');
+}
+
+function getInitials(name) {
+  const parts = name.trim().split(' ');
+  if (parts.length >= 2) return (parts[0][0] + parts[parts.length-1][0]).toUpperCase();
+  return name.substring(0, 2).toUpperCase();
+}
+
+function addMember() {
+  const input = document.getElementById('newMemberInput');
+  const name = input.value.trim();
+  if (!name) { showToast('⚠️ Nhập tên thành viên!'); return; }
+  if (members.map(m => m.toLowerCase()).includes(name.toLowerCase())) {
+    showToast('⚠️ Tên đã tồn tại!'); return;
+  }
+  members.push(name);
+  input.value = '';
+  renderMembers();
+  showToast(`✅ Đã thêm: ${name}`);
+}
+
+function removeMember(i) {
+  const name = members[i];
+  members.splice(i, 1);
+  renderMembers();
+  showToast(`🗑️ Đã xóa: ${name}`);
+}
+
+/* ——— MATCH FORM ——— */
+function populateSelects() {
+  ['a1','a2','b1','b2'].forEach(id => {
+    const sel = document.getElementById(id);
+    const cur = sel.value;
+    const label = {'a1':'-- Người chơi 1 --','a2':'-- Người chơi 2 --','b1':'-- Người chơi 1 --','b2':'-- Người chơi 2 --'}[id];
+    sel.innerHTML = `<option value="">${label}</option>` +
+      members.map(m => `<option value="${m}" ${m===cur?'selected':''}>${m}</option>`).join('');
+  });
+}
+
+function addMatch() {
+  const a1 = document.getElementById('a1').value;
+  const a2 = document.getElementById('a2').value;
+  const b1 = document.getElementById('b1').value;
+  const b2 = document.getElementById('b2').value;
+  const sA = parseInt(document.getElementById('scoreA').value);
+  const sB = parseInt(document.getElementById('scoreB').value);
+
+  if (!a1 || !a2 || !b1 || !b2) { showToast('⚠️ Chọn đủ 4 người chơi!'); return; }
+  const players = [a1, a2, b1, b2];
+  if (new Set(players).size < 4) { showToast('⚠️ Không được trùng người!'); return; }
+  if (isNaN(sA) || isNaN(sB)) { showToast('⚠️ Nhập tỉ số!'); return; }
+  if (sA === sB) { showToast('⚠️ Không thể hòa, nhập lại!'); return; }
+
+  const winner = sA > sB ? 'A' : 'B';
+  matches.push({ a1, a2, b1, b2, sA, sB, winner, id: Date.now() });
+
+  // reset scores
+  document.getElementById('scoreA').value = '';
+  document.getElementById('scoreB').value = '';
+  ['a1','a2','b1','b2'].forEach(id => document.getElementById(id).value = '');
+
+  showToast(`🏆 Trận ${matches.length} đã lưu!`);
+  switchTab('history');
+}
+
+/* ——— HISTORY ——— */
+function renderHistory() {
+  const list = document.getElementById('historyList');
+  if (matches.length === 0) {
+    list.innerHTML = `<div class="no-matches"><div class="icon">🏓</div><p>Chưa có trận nào được nhập.<br>Qua tab <strong style="color:var(--lime)">Nhập trận</strong> để bắt đầu!</p></div>`;
+    return;
+  }
+  list.innerHTML = [...matches].reverse().map((m, ri) => {
+    const i = matches.length - ri;
+    const winA = m.winner === 'A';
+    return `
+    <div class="match-item">
+      <div class="match-header">
+        <div class="match-num">TRẬN #${i}</div>
+        <button class="match-delete" onclick="deleteMatch(${m.id})">🗑</button>
+      </div>
+      <div class="match-teams">
+        <div class="match-team">
+          <div class="match-team-label">🔵 Đội A ${winA ? '<span class="badge-win">WIN</span>' : '<span class="badge-lose">THUA</span>'}</div>
+          <div class="match-players">${m.a1}<br>${m.a2}</div>
+        </div>
+        <div class="match-score-display">
+          <span class="${winA?'score-win':'score-lose'}">${m.sA}</span>
+          <span style="color:var(--muted);font-size:1rem">—</span>
+          <span class="${!winA?'score-win':'score-lose'}">${m.sB}</span>
+        </div>
+        <div class="match-team" style="text-align:right">
+          <div class="match-team-label">Đội B 🟠 ${!winA ? '<span class="badge-win">WIN</span>' : '<span class="badge-lose">THUA</span>'}</div>
+          <div class="match-players">${m.b1}<br>${m.b2}</div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function deleteMatch(id) {
+  matches = matches.filter(m => m.id !== id);
+  renderHistory();
+  showToast('🗑️ Đã xóa trận');
+}
+
+/* ——— LEADERBOARD ——— */
+function renderLeaderboard() {
+  const list = document.getElementById('leaderboardList');
+  const summaryBar = document.getElementById('summaryBar');
+
+  if (members.length === 0 && matches.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🏆</div><p>Thêm thành viên và nhập trận<br>để xem bảng tổng kết!</p></div>`;
+    summaryBar.style.display = 'none';
+    return;
+  }
+
+  // calc stats per player
+  const stats = {};
+  members.forEach(m => { stats[m] = { wins: 0, losses: 0, games: 0, money: 0 }; });
+
+  matches.forEach(match => {
+    const winners = match.winner === 'A' ? [match.a1, match.a2] : [match.b1, match.b2];
+    const losers  = match.winner === 'A' ? [match.b1, match.b2] : [match.a1, match.a2];
+    winners.forEach(w => {
+      if (!stats[w]) stats[w] = { wins:0, losses:0, games:0, money:0 };
+      stats[w].wins++;
+      stats[w].games++;
+      stats[w].money += FEE * 2; // receives 50k from each loser
+    });
+    losers.forEach(l => {
+      if (!stats[l]) stats[l] = { wins:0, losses:0, games:0, money:0 };
+      stats[l].losses++;
+      stats[l].games++;
+      stats[l].money -= FEE * 2; // pays 50k to each winner
+    });
+  });
+
+  const sorted = Object.entries(stats)
+    .filter(([, s]) => s.games > 0 || members.includes(arguments => arguments === arguments))
+    .map(([name, s]) => ({ name, ...s }))
+    .sort((a, b) => b.money - a.money || b.wins - a.wins);
+
+  // also include members with 0 games
+  const inSorted = new Set(sorted.map(s => s.name));
+  members.forEach(m => {
+    if (!inSorted.has(m)) sorted.push({ name: m, wins: 0, losses: 0, games: 0, money: 0 });
+  });
+
+  // summary
+  const totalMoneyChanged = Object.values(stats).reduce((s, v) => s + Math.max(0, v.money), 0);
+  document.getElementById('sumMatches').textContent = matches.length;
+  document.getElementById('sumPlayers').textContent = members.length;
+  document.getElementById('sumTotal').textContent = formatMoney(totalMoneyChanged);
+  summaryBar.style.display = matches.length > 0 ? 'flex' : 'none';
+
+  if (sorted.length === 0) {
+    list.innerHTML = `<div class="empty-state"><div class="icon">🏆</div><p>Chưa có dữ liệu</p></div>`;
+    return;
+  }
+
+  const rankClass = i => i === 0 ? 'rank-1' : i === 1 ? 'rank-2' : i === 2 ? 'rank-3' : 'rank-other';
+  const winRate = s => s.games > 0 ? Math.round(s.wins / s.games * 100) : 0;
+
+  list.innerHTML = sorted.map((s, i) => {
+    const moneyClass = s.money > 0 ? 'money-plus' : s.money < 0 ? 'money-minus' : 'money-zero';
+    const moneySign = s.money > 0 ? '+' : '';
+    const moneyDisplay = s.games === 0 ? '—' : `${moneySign}${formatMoney(s.money)}`;
+    return `
+    <div class="lb-item">
+      <div class="lb-rank ${rankClass(i)}">${i+1}</div>
+      <div class="lb-info">
+        <div class="lb-name">${s.name}</div>
+        <div class="lb-stats">${s.games} trận · ${s.wins}W ${s.losses}L · ${winRate(s)}% thắng</div>
+      </div>
+      <div class="lb-money ${s.games === 0 ? 'money-zero' : moneyClass}">${moneyDisplay}</div>
+    </div>`;
+  }).join('');
+}
+
+function formatMoney(amount) {
+  const abs = Math.abs(amount);
+  if (abs >= 1000000) return (amount / 1000000).toFixed(1).replace('.0','') + 'M';
+  if (abs >= 1000) return Math.round(amount / 1000) + 'k';
+  return amount + 'đ';
+}
+
+// Init
+renderMembers();
+renderHistory();
+</script>
+</body>
+</html>
